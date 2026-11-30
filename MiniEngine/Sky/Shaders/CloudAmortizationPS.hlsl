@@ -79,7 +79,7 @@ float GetSunScattering(float LightDepth, float CosTheta)
 float GetLightOpticalDepth(float3 RelPos, float ViewDistance, float Jitter)
 {
     if (ViewDistance > LightDetailDistance * (1.0 + kLightDetailJitter * (Jitter - 0.5)))
-        return SampleLightCacheVolume(CloudLightCache, RelPos);
+        return SampleLightCacheVolume(CloudLightCache, (RelPos - BoundsMin) / BoundsSize);
     float OpticalDepth = 0.0;
     float Distance = 0.0;
     float StepLength = kLightStepStart;
@@ -94,7 +94,7 @@ float GetLightOpticalDepth(float3 RelPos, float ViewDistance, float Jitter)
         Distance += StepLength;
         StepLength *= 2.0;
     }
-    return OpticalDepth * Extinction + SampleLightCacheVolume(CloudLightCache, (RelPos + SunDirection * Distance - BoundsMin) / BoundsSize);
+    return OpticalDepth * Extinction + Extinction*SampleLightCacheVolume(CloudLightCache, (RelPos + SunDirection * Distance - BoundsMin) / BoundsSize);
 }
 
 float3 GetSunTransmittance(float3 RelPos)

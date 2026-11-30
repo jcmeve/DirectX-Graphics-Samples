@@ -122,7 +122,7 @@ namespace
     NumVar s_CloudStepScale("Graphics/Clouds/Step Scale", 0.12f, 0.01f, 1.0f, 0.01f);
     IntVar s_CloudMaxSteps("Graphics/Clouds/Max Steps", 256, 16, 1024, 16);
     NumVar s_CloudAmbientScale("Graphics/Clouds/Ambient Scale", 1.0f, 0.0f, 4.0f, 0.1f);
-    NumVar s_MultiScatterScale("Graphics/Clouds/Multi Scatter Scale", 6.0f, 0.0f, 20.0f, 0.25f);
+    NumVar s_MultiScatterScale("Graphics/Clouds/Multi Scatter Scale", 4.0f, 0.0f, 20.0f, 0.25f);
     NumVar s_LightDetailDistance("Graphics/Clouds/Light Detail Distance (m)", 2000.0f, 0.0f, 20000.0f, 250.0f);
     NumVar s_CloudMipDistanceScale("Graphics/Clouds/Noise Mip Distance Scale", 0.004f, 0.0f, 0.05f, 0.001f);
     BoolVar s_EnableCloudShadow("Graphics/Clouds/Shadow/Enable", true);
