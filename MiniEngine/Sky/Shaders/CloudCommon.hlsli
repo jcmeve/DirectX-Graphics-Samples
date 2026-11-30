@@ -262,6 +262,17 @@ float GetVoxelCloudShadowDensity(float3 Coord, float3 SamplePosition, float MipL
     return GetUprezzedVoxelCloudDensity(SamplePosition - Sample.OffsetMeters, kHFDetailDistance, MipLevel, Sample.Modeling.r, Sample.Modeling.g, Sample.Modeling.b, false);
 }
 
+float SampleLightCacheVolume(Texture3D<float> LightCache, float3 Coord)
+{
+    if (!IsInsideBounds(Coord))
+        return 0.0;
+    uint3 CacheSize;
+    LightCache.GetDimensions(CacheSize.x, CacheSize.y, CacheSize.z);
+    float3 UVW = ToVolumeUVW(Coord);
+    UVW.z = clamp(UVW.z, 0.5 / CacheSize.z, 1.0 - 0.5 / CacheSize.z);
+    return LightCache.SampleLevel(LinearWrapSampler, UVW, 0);
+}
+
 // AABB
 float2 RayBoxIntersect(float3 Origin, float3 Dir, float3 BoxMin, float3 BoxMax)
 {

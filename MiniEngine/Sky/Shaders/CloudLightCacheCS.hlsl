@@ -12,8 +12,9 @@ RWTexture3D<float> CloudLightCache : register(u0);
 static const uint kLightStepCount = 128;
 static const uint kLightStepMeters = 16;
 static const float kMaxOpticalDepth = 20.0;
+static const float kLightCacheNoiseMip = 1.0;
 
-float GetCacheOpticalDepth(float3 LocalPosition, float3 SunDir, OccupancyGrid Grid)
+float GetCacheOpticalDepth(float3 LocalPosition, float3 SunDir, OccupancyGrid Grid, float NoiseMip)
 {
     
     float2 Hit = RayBoxIntersect(LocalPosition, SunDir, 0.0, BoundsSize);
@@ -33,7 +34,7 @@ float GetCacheOpticalDepth(float3 LocalPosition, float3 SunDir, OccupancyGrid Gr
             continue;
         }
         
-        OpticalDepth += SampleCloudProfile(Position / BoundsSize) * kLightStepMeters;
+        OpticalDepth += GetVoxelCloudShadowDensity(Position / BoundsSize, Position + BoundsMin + CameraPosition, NoiseMip) * kLightStepMeters;
         if (OpticalDepth * Extinction > kMaxOpticalDepth)
             break;
         t += kLightStepMeters;
@@ -54,5 +55,5 @@ void main( uint3 DTid : SV_DispatchThreadID )
     
     float3 LocalPosition = ((float3(Cell) + 0.5) / float3(CacheSize)).xzy * BoundsSize + GlobalWindOffset;
     LocalPosition.xz -= floor(LocalPosition.xz / BoundsSize.xz) * BoundsSize.xz;
-    CloudLightCache[Cell] = GetCacheOpticalDepth(LocalPosition, normalize(CloudShadowSunDirection), GetOccupancyGrid());
+    CloudLightCache[Cell] = GetCacheOpticalDepth(LocalPosition, normalize(CloudShadowSunDirection), GetOccupancyGrid(), GetNoiseMipFromFootprint(kLightStepMeters));
 }

@@ -71,19 +71,6 @@ float GetSunScattering(float LightDepth, float CosTheta)
     }
     return Result;
 }
-
-float SampleLightCache(float3 RelPos)
-{
-    float3 Coord = (RelPos - BoundsMin) / BoundsSize;
-    if (!IsInsideBounds(Coord))
-        return 0.0;
-    uint3 CacheSize;
-    CloudLightCache.GetDimensions(CacheSize.x, CacheSize.y, CacheSize.z);
-    float3 UVW = ToVolumeUVW(Coord);
-    UVW.z = clamp(UVW.z, 0.5 / CacheSize.z, 1.0 - 0.5 / CacheSize.z);
-    return CloudLightCache.SampleLevel(LinearWrapSampler, UVW, 0);
-
-}
  
 // 태양 방향 레이마칭
 float GetLightOpticalDepth(float3 RelPos, float ViewDistance, float Jitter)
@@ -102,7 +89,7 @@ float GetLightOpticalDepth(float3 RelPos, float ViewDistance, float Jitter)
         Distance += StepLength;
         StepLength *= 2.0;
     }
-    return OpticalDepth * Extinction + SampleLightCache(RelPos + SunDirection * Distance);
+    return OpticalDepth * Extinction + SampleLightCacheVolume(CloudLightCache, (RelPos + SunDirection * Distance - BoundsMin) / BoundsSize);
 }
 
 float3 GetSunTransmittance(float3 RelPos)

@@ -996,31 +996,7 @@ void Clouds::RenderShadowMapAndLightCache(ComputeContext& Context, const Math::C
 
     s_ShadowConstants = BuildShadowConstants(SunDirection);
     s_CloudConstants = BuildCloudConstants(Camera);
-    {
-        ScopedTimer _prof(L"Cloud Shadow Map", Context);
-        
-        Context.TransitionResource(s_ShadowMap, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, true);
-        if (!s_EnableClouds || !s_EnableCloudShadow || !s_bTexturesValid)
-        {
-            Context.ClearUAV(s_ShadowMap);
-            s_ShadowConstants.ShaftMaxDistanceKm = 0.0f;
-        }
-        else
-        {
-            Context.SetRootSignature(s_RootSig);
-            Context.SetPipelineState(s_ShadowMapPSO);
-            Context.SetDynamicConstantBufferView(kCloudCBV, sizeof(s_CloudConstants), &s_CloudConstants);
-            Context.SetDynamicConstantBufferView(kCloudShadowCBV, sizeof(s_ShadowConstants), &s_ShadowConstants);
-            Context.SetDynamicDescriptor(kSRVs, 4, s_NoiseTexture.GetSRV());
-            Context.SetDynamicDescriptor(kSRVs, 5, s_CloudVolume.GetSRV());
-            Context.SetDynamicDescriptor(kSRVs, 15, s_CloudDisplacement.GetSRV());
-            Context.SetDynamicDescriptor(kSRVs, 12, s_BrickOccupancy.GetSRV());
-            Context.SetDynamicDescriptor(kSRVs, 13, s_SectorOccupancy.GetSRV());
-            Context.SetDynamicDescriptor(kUAVs, 0, s_ShadowMap.GetUAV());
-            Context.Dispatch2D(kShadowMapSize, kShadowMapSize, 8, 8);
-        }
-        Context.TransitionResource(s_ShadowMap, kShaderResourceState);
-    }
+
     if (s_EnableClouds && s_bTexturesValid)
     {
         ScopedTimer _prof2(L"Cloud Light Cache", Context);
@@ -1073,6 +1049,34 @@ void Clouds::RenderShadowMapAndLightCache(ComputeContext& Context, const Math::C
 
 
     }
+
+    {
+        ScopedTimer _prof(L"Cloud Shadow Map", Context);
+
+        Context.TransitionResource(s_ShadowMap, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, true);
+        if (!s_EnableClouds || !s_EnableCloudShadow || !s_bTexturesValid)
+        {
+            Context.ClearUAV(s_ShadowMap);
+            s_ShadowConstants.ShaftMaxDistanceKm = 0.0f;
+        }
+        else
+        {
+            Context.SetRootSignature(s_RootSig);
+            Context.SetPipelineState(s_ShadowMapPSO);
+            Context.SetDynamicConstantBufferView(kCloudCBV, sizeof(s_CloudConstants), &s_CloudConstants);
+            Context.SetDynamicConstantBufferView(kCloudShadowCBV, sizeof(s_ShadowConstants), &s_ShadowConstants);
+            Context.SetDynamicDescriptor(kSRVs, 4, s_NoiseTexture.GetSRV());
+            Context.SetDynamicDescriptor(kSRVs, 5, s_CloudVolume.GetSRV());
+            Context.SetDynamicDescriptor(kSRVs, 15, s_CloudDisplacement.GetSRV());
+            Context.SetDynamicDescriptor(kSRVs, 12, s_BrickOccupancy.GetSRV());
+            Context.SetDynamicDescriptor(kSRVs, 13, s_SectorOccupancy.GetSRV());
+            Context.SetDynamicDescriptor(kSRVs, 14, s_LightCacheVolume.GetSRV());
+            Context.SetDynamicDescriptor(kUAVs, 0, s_ShadowMap.GetUAV());
+            Context.Dispatch2D(kShadowMapSize, kShadowMapSize, 8, 8);
+        }
+        Context.TransitionResource(s_ShadowMap, kShaderResourceState);
+    }
+
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE Clouds::GetShadowMapSRV(void)
