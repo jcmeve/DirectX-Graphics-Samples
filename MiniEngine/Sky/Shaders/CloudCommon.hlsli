@@ -232,7 +232,7 @@ float GetUprezzedVoxelCloudDensity(float3 SamplePosition, float Distance, float 
     return Density;
 }
 
-// x = profile 밀도, y = 노이즈 계산 된 밀도
+// x = Dimension profile, y = 노이즈 계산 된 밀도
 float2 GetVoxelCloudDensity(float3 Coord, float3 SamplePosition, float Distance)
 {
     CloudModelingSample Sample = SampleDisplacedModeling(ToVolumeUVW(Coord));
@@ -247,7 +247,7 @@ float2 GetVoxelCloudDensity(float3 Coord, float3 SamplePosition, float Distance)
     // 구름 가까워지면 투명하게 블렌딩
     float Full = GetUprezzedVoxelCloudDensity(SamplePosition - Sample.OffsetMeters, Distance, MipLevel, Profile, Modeling.g, Modeling.b, Distance < kHFDetailDistance)
         * ValueRemap(Distance, 10.0, 120.0, 0.25, 1.0);
-    return float2(Profile * Modeling.b, Full);
+    return float2(Profile, Full);
 }
 
 float GetVoxelCloudShadowDensity(float3 Coord, float3 SamplePosition, float MipLevel)

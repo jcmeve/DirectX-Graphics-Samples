@@ -171,7 +171,8 @@ PS_OUT main(float4 Position : SV_Position, float2 UV : TEXCOORD0)
             continue;
         }
 
-        float Density = GetVoxelCloudDensity(Coord, RelPos + CameraPosition, t).y;
+        float2 CloudDensity = GetVoxelCloudDensity(Coord, RelPos + CameraPosition, t);
+        float Density = CloudDensity.y;
         if (Density > 0.0)
         {
             float StepTransmittance = exp(-Density * Extinction * BaseStep);
@@ -186,12 +187,12 @@ PS_OUT main(float4 Position : SV_Position, float2 UV : TEXCOORD0)
             float3 DirectScattering = InSun * exp(-LightDepth)* CloudPhase * SegmentScatter;
             
             
-            float MS_Volume = SampleCloudDimensionalProfile(Coord);
+            float Profile = IsInsideBounds(Coord) ? CloudDensity.x : 0.0;
+            float MS_Volume = Profile;
             MS_Volume *= exp(-LightDepth * ValueRemap(CosTheta, 0.0, 0.9, 0.25, kMultiScatterInnerAttenuation /*ValueRemap(CloudDistance, -128.0, 0.0, 0.05, 0.25))*/));
             float3 MultipleScattering = InSun * MS_Volume*0.2;
             
-            float3 AmbientScattering = SkyAmbient * pow(1.0 - SampleCloudDimensionalProfile(Coord), 0.5);
-            
+            float3 AmbientScattering = SkyAmbient * pow(1.0 - Profile, 0.5);
             
             
             float3 StepLuminance = DirectScattering + MultipleScattering + AmbientScattering;

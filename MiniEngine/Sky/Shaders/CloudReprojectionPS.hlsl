@@ -24,6 +24,8 @@ static const float kMarchedColorChangeSensitive = 20.0;
 static const uint kNoCloudVelocity = 0xFFFFFFFF;
 static const float kVelocityAlphaThreshold = 1.0 / 255.0;
 
+static const float kChangeFloor = 0.05;
+
 float2 GetPreviusUV(float3 Dir, float Depth, out float4 ClipPosition)
 {
     ClipPosition = (Depth > 0.0)
@@ -160,14 +162,14 @@ float4 main(float4 Position : SV_Position, float2 UV : TEXCOORD0) : SV_Target0
     }
     
     float4 PreviusColor = PreviusCloud.SampleLevel(LinearClampSampler, PreviusUV, 0); 
-    float MotionPixels = length(PreviusUV * TargetSize - float2(Pixel));
+    float MotionPixels = length(PreviusUV * TargetSize - Position.xy);
     float ClampWeight = saturate(MotionPixels * kMotionSensitive);
     float4 ReprojectionColor = lerp(PreviusColor, ClipToAABB(PreviusColor, BoxMin, BoxMax), ClampWeight);
     
-    float ColorChanged = length(PreviusColor - ReprojectionColor) / (length(PreviusColor) + length(ReprojectionColor) + 1e-5);
+    float ColorChanged = length(PreviusColor - ReprojectionColor) / (length(PreviusColor) + length(ReprojectionColor) + kChangeFloor);
     //float HistoryWeight = saturate(1.0 - max(ColorChanged - 0.01, 0.0) * kColorChangeSensitive);
     
-    float2 LowTexel = LowUV * LowSize + 0.5;
+    float2 LowTexel = LowUV * LowSize - 0.5;
     float2 LowFrac = frac(LowTexel);
     float MarchedColorChanged = 0.0;
     for (int BlockY = 0; BlockY <= 1; ++BlockY)
@@ -181,8 +183,7 @@ float4 main(float4 Position : SV_Position, float2 UV : TEXCOORD0) : SV_Target0
             float4 MarchedPrevius = PreviusCloud.SampleLevel(LinearClampSampler, MarchedPreviusUV, 0);
             
             float BilinearWeight = (Blockx ? LowFrac.x : 1.0 - LowFrac.x) * (BlockY ? LowFrac.y : 1.0 - LowFrac.y);
-            MarchedColorChanged += BilinearWeight * length(MarchedCurrent - MarchedPrevius) / (length(MarchedCurrent) + length(MarchedPrevius) + 1e-5);
-
+            MarchedColorChanged += BilinearWeight * length(MarchedCurrent - MarchedPrevius) / (length(MarchedCurrent) + length(MarchedPrevius) + kChangeFloor);
         }
     }
     MarchedColorChanged *= 1.0 - ClampWeight;
