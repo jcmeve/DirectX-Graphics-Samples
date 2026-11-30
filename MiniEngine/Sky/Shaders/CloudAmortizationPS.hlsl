@@ -29,6 +29,7 @@ static const int kScatterOctaveCount = 3;
 static const float kOctaveAttenuation = 0.5;
 static const float kOctaveContribution = 0.5;
 static const float kOctaveEccentricity = 0.5;
+static const float kLightDetailJitter = 0.5;
 
 static const float kMinStep = 1.0;
 
@@ -77,6 +78,8 @@ float GetSunScattering(float LightDepth, float CosTheta)
 // 태양 방향 레이마칭
 float GetLightOpticalDepth(float3 RelPos, float ViewDistance, float Jitter)
 {
+    if (ViewDistance > LightDetailDistance * (1.0 + kLightDetailJitter * (Jitter - 0.5)))
+        return SampleLightCacheVolume(CloudLightCache, RelPos);
     float OpticalDepth = 0.0;
     float Distance = 0.0;
     float StepLength = kLightStepStart;

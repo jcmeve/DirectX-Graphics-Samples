@@ -21,7 +21,7 @@ cbuffer CloudConstants : register(b3)
     float MultiScatterScale;
 
     float3 GlobalWindDeltaMeters;//m
-    float CloudPad2;
+    float LightDetailDistance;
     
 };
 
