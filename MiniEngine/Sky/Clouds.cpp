@@ -221,8 +221,8 @@ namespace
 
         float EventHalfLength;
         float EventInjcetion;
-        float SimulationPad[2];
-
+        float StretchThreshold; 
+        float EvaporationRate;
     };
 
     static const uint32_t kSimulationWindowSize = 64*2;
@@ -240,8 +240,8 @@ namespace
     BoolVar s_SimulationUseDST("Graphics/Clouds/Simulation/Use DST", true);
 
 
-    enum SimulationEventType{kEventExplosion, kEventWind, kEventVortex};
-    const char* kSimulationEventLabels[] = { "Explosion", "Wind", "Vortex" };
+    enum SimulationEventType { kEventExplosion, kEventWind, kEventVortex, kEventWake };
+    const char* kSimulationEventLabels[] = { "Explosion", "Wind", "Vortex", "Wake" };
     static const float kInjectionFadeRatio = 0.3f;
     static const uint32_t kPoissonGroupLines = 16;
 
@@ -249,27 +249,33 @@ namespace
     BoolVar s_SimulationReset("Graphics/Clouds/Simulation/Reset Displacement", false);
     EnumVar s_SimulationEventType("Graphics/Clouds/Simulation/Event Type", kEventExplosion, _countof(kSimulationEventLabels), kSimulationEventLabels);
 
-    NumVar s_SimulationInjectionTime("Graphics/Clouds/Simulation/Injection Time (s) ", 0.3f, 0.05f, 10.0f, 0.05f);
+    NumVar s_SimulationInjectionTime("Graphics/Clouds/Simulation/Injection Time (s) ", 0.3f, 0.05f, 60.0f, 0.05f);
+    NumVar s_SimulationEventDuration("Graphics/Clouds/Simulation/Duration ", 30.0f, 1.0f, 60.0f, 1.0f);
+
     NumVar s_SimulationEventHeat("Graphics/Clouds/Simulation/Heat ", 1.0f, -10.0f, 10.0f, 0.1f);
     NumVar s_SimulationEventSpeed("Graphics/Clouds/Simulation/Speed(m per s)", 30.0f, 0.0f, 2000.0f, 2.0f);
-    NumVar s_SimulationEventLength("Graphics/Clouds/Simulation/Length(m)", 600.0f, 0.0f, 896.0f, 16.0f);
+    
+    NumVar s_SimulationEventLength("Graphics/Clouds/Simulation/Length(m)", 600.0f, 0.0f, 2000.0f, 16.0f);
     NumVar s_SimulationEventYaw("Graphics/Clouds/Simulation/Yaw (degree)", 0.0f, -180.0f, 180.0f, 5.0f);
     NumVar s_SimulationEventPitch("Graphics/Clouds/Simulation/Pitch (degree)", 0.0f, -90.0f, 90.0f, 5.0f);
-
-
     NumVar s_SimulationEventX("Graphics/Clouds/Simulation/EventX ", 0.5f, 0.0f, 1.0f, 0.01f);
     NumVar s_SimulationEventZ("Graphics/Clouds/Simulation/EventZ ", 0.5f, 0.0f, 1.0f, 0.01f);
     NumVar s_SimulationEventY("Graphics/Clouds/Simulation/EventY ", 0.13f, 0.0f, 1.0f, 0.01f);
     NumVar s_SimulationEventRadius("Graphics/Clouds/Simulation/Radius (m) ", 120.0f, 15.0f, 1024.0f*4, 8.0f);
 
+    //시뮬레이션 자체의 이동 속도
+    NumVar s_SimulationEventMoveSpeed("Graphics/Clouds/Simulation/Move Speed (m per s)", 0.0f, 0.0f, 400.0f, 10.0f);
+    const float kSimulationSpongeVoxels = 8.0f;
+
     NumVar s_SimulationEventStrength("Graphics/Clouds/Simulation/Expansion Rate (1 per s) ", 5.0f, 0.0f, 500.0, 0.5f);
     IntVar s_SimulationJacobiIterations("Graphics/Clouds/Simulation/Jacobi Iteractions", 30, 2, 80, 2);
     NumVar s_SimulationEventDrag("Graphics/Clouds/Simulation/Drag ", 0.2f, 0.0f, 10.0f, 0.1f);
-    NumVar s_SimulationEventDuration("Graphics/Clouds/Simulation/Duration ", 30.0f, 1.0f, 30.0f, 1.0f);
 
     NumVar s_SimulationEventBuoyancy("Graphics/Clouds/Simulation/Buoyancy (m per s2)", 40.0f, 0.0f, 400.0f, 4.0f);
     NumVar s_SimulationEventCooling("Graphics/Clouds/Simulation/Cooling ", 0.7f, 0.0f, 5.0f, 0.05f);
 
+    NumVar s_SimulationStretchThreshold("Graphics/Clouds/Simulation/Stretch Threshold", 4.0f, 0.0f, 10.0f, 0.1f);
+    NumVar s_SimulationEvaporationRate("Graphics/Clouds/Simulation/Evaporation Rate (1 per s)", 0.5f, 0.0f, 20.0f, 0.5f);
 
     VolumeBuffer s_SimulationDivergence;
     VolumeBuffer s_SimulationVelocity[2];
@@ -314,6 +320,25 @@ namespace
         BoundsMin[0] = s_CloudOffsetX - kCloudBoundsSize[0] * 0.5f;
         BoundsMin[1] = s_CloudBaseAltitude;
         BoundsMin[2] = s_CloudOffsetZ - kCloudBoundsSize[2] * 0.5f;
+    }
+
+    void GetSimulationEventDirection(float (&Out)[3])
+    {
+        const float Yaw = s_SimulationEventYaw * Math::XM_PI / 180.0f;
+        const float Pitch = s_SimulationEventPitch * Math::XM_PI / 180.0f;
+        Out[0] = cosf(Pitch) * cosf(Yaw);
+        Out[1] = cosf(Pitch) * sinf(Yaw);
+        Out[2] = sinf(Pitch);
+    }
+
+    void GetEventCenterDelta(float DeltaTime, float(&Out)[3])
+    {
+        float Dir[3];
+        GetSimulationEventDirection(Dir);
+        const float Move = s_SimulationEventMoveSpeed * DeltaTime;
+        Out[0] = (Dir[0] * Move - s_GlobalWindDeltaMeters[0]) / s_VoxelMeters;
+        Out[1] = (Dir[1] * Move - s_GlobalWindDeltaMeters[2]) / s_VoxelMeters;
+        Out[2] = Dir[2] * Move / s_VoxelMeters;
     }
 
 
@@ -811,12 +836,20 @@ void Clouds::UpdateSimulation(ComputeContext& Context)
         EventNorm[0] -= floorf(EventNorm[0]);
         EventNorm[1] -= floorf(EventNorm[1]);
 
-        for(int i = 0; i < 3; ++i)
+        float Delta[3];
+        GetEventCenterDelta(DeltaTime, Delta);
+        const float DurationFrames = DeltaTime > 0.0f ? s_SimulationEventDuration / DeltaTime : 0.0f;
+        float PathSquared = 0.0f;
+        for (int i = 0; i < 3; ++i)
         {
             s_SimulationEventCenter[i] = EventNorm[i] * s_VoxelCount[i];
-            const int Origin = ((int)s_SimulationEventCenter[i] - (int)kSimulationWindowVoxels / 2) & ~(int)(kSimulationCellVoxels - 1);
+            const float Path = Delta[i] * DurationFrames;
+            PathSquared += Path * Path;
+            const int Mid = (int)(s_SimulationEventCenter[i] + 0.5f * Path);
+            const int Origin = (Mid - (int)kSimulationWindowVoxels / 2) & ~(int)(kSimulationCellVoxels - 1);
             s_SimulationWindowOrigin[i] = (uint32_t)(max(0, min(Origin, (int)(s_VoxelCount[i] - kSimulationWindowVoxels))));
         }
+
         s_SimulationTimeLeft = s_SimulationEventDuration;
 
         s_SimulationTrigger = false;
@@ -833,13 +866,16 @@ void Clouds::UpdateSimulation(ComputeContext& Context)
     const float FadeT = max(0.0f, min(1.0f, (Elapsed - FadeStart) / (s_SimulationInjectionTime - FadeStart)));
     const float Injection = 1.0f - FadeT * FadeT * (3.0f - 2.0f * FadeT);
     s_SimulationTimeLeft -= DeltaTime;
-    
+    float CenterDelta[3];
+    GetEventCenterDelta(DeltaTime, CenterDelta);
+    for (int i = 0; i < 3; ++i)
+        s_SimulationEventCenter[i] += CenterDelta[i];
+
     const bool bExplosion = s_SimulationEventType == kEventExplosion;
     const float CellMeters = s_VoxelMeters * kSimulationCellVoxels;
-    const float Yaw = s_SimulationEventYaw * Math::XM_PI / 180.0f;
-    const float Pitch = s_SimulationEventPitch * Math::XM_PI / 180.0f;
 
     CloudSimulationConstants Constants = {};
+    GetSimulationEventDirection(Constants.EventDirection);
     Constants.DeltaTime = DeltaTime;
     Constants.EventRadius = s_SimulationEventRadius / s_VoxelMeters;
     Constants.EventStrength = bExplosion ? (float)s_SimulationEventStrength : 0.0f;
@@ -847,18 +883,14 @@ void Clouds::UpdateSimulation(ComputeContext& Context)
     Constants.EventType = (uint32_t)s_SimulationEventType;
     Constants.EventSpeed = s_SimulationEventSpeed / CellMeters;
     Constants.EventHalfLength = bExplosion ? 0.0f : 0.5f * s_SimulationEventLength / s_VoxelMeters;
-
-    Constants.EventDirection[0] = cosf(Pitch) * cosf(Yaw);
-    Constants.EventDirection[1] = cosf(Pitch) * sinf(Yaw);
-    Constants.EventDirection[2] = sinf(Pitch);
-
-
     Constants.Drag = s_SimulationEventDrag;
     Constants.bEventActive = bEventActive ? 1 : 0;
     Constants.bResetVelocity = bEventActive ? 1 : 0;
     Constants.EventHeat = s_SimulationEventHeat;
     Constants.Buoyancy = s_SimulationEventBuoyancy/(s_VoxelMeters*kSimulationCellVoxels);
     Constants.Cooling = s_SimulationEventCooling;
+    Constants.StretchThreshold = s_SimulationStretchThreshold;
+    Constants.EvaporationRate = s_SimulationEvaporationRate;
 
     for (int i = 0; i < 3; ++i) {
         Constants.WindowOrigin[i] = s_SimulationWindowOrigin[i];

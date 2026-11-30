@@ -8,6 +8,21 @@ RWTexture3D<float4> CommittedDisplacement : register(u2);
 
 static const float kOccupancyDisplacementThreshold = 0.5;
 
+float GetStretch(float3 GlobalBack, float3 DisplacementCount)
+{
+    float3x3 J;
+    [unroll]
+    for (uint Axis = 0; Axis < 3; ++Axis)
+    {
+        float3 Offset = 0.0;
+        Offset[Axis] = 1.0;
+        float3 Plus = CloudDisplacement.SampleLevel(LinearClampSampler, (GlobalBack + Offset) / DisplacementCount, 0).xyz;
+        float3 Minus = CloudDisplacement.SampleLevel(LinearClampSampler, (GlobalBack - Offset) / DisplacementCount, 0).xyz;
+        J[Axis] = Offset - (Plus - Minus) / (2.0 * kSimulationCellVoxels);
+    }
+    return (dot(J[0], J[0]) + dot(J[1], J[1]) + dot(J[2], J[2])) / 3.0 - 1.0;
+}
+
 [numthreads(4, 4, 4)]
 void main( uint3 DTid : SV_DispatchThreadID )
 {
@@ -21,8 +36,12 @@ void main( uint3 DTid : SV_DispatchThreadID )
     float4 Prev = CloudDisplacement.SampleLevel(LinearClampSampler, GlobalBack / float3(DisplacementCount), 0);
     
     float3 D = Prev.xyz + (Pos - Back) * kSimulationCellVoxels;
-    float Dilution = Prev.w + GetExpansionSource(CellToVoxel(Pos)) * DeltaTime;
-
+    float Evaporation = 0.0;
+    if (EvaporationRate > 0.0)
+        Evaporation = max(GetStretch(GlobalBack, float3(DisplacementCount)) - StretchThreshold, 0.0) * EvaporationRate;
+    float Dilution = Prev.w + (GetExpansionSource(CellToVoxel(Pos)) + Evaporation) * DeltaTime;
+    
+    
     float4 New = float4(D, Dilution);
     WindowDisplacement[DTid] = New;
     

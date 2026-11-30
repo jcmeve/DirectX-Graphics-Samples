@@ -21,14 +21,17 @@
     
     float EventHalfLength;
     float EventInjection;
-    float2 SimulationPad;
+    float StretchThreshold;//늘어짐 임계값
+    float EvaporationRate;
 }
 
 static const uint kEventExplosion = 0;
 static const uint kEventWind = 1;
 static const uint kEventVortex = 2;
+static const uint kEventWake = 3;
 static const float kEventRelaxRate = 8.0;
-
+static const float kWakeHalfSpanRatio = 0.35;
+static const float kWakeCoreRatio = 0.12;
 
 static const uint kSimulationWindowSize = 64*2;
 static const uint kSimulationCellVoxels = 2; //시뮬1셀 = 2복셀
@@ -38,6 +41,8 @@ static const float kSpongeRate = 8.0;
 
 static const float kVortexCoreRatio = 0.25;
 static const float kVortexInFlow = 0.3;
+
+
 
 SamplerState LinearClampSampler : register(s0);
 
@@ -71,21 +76,6 @@ float GetExpansionSource(float3 VoxelPos)
     return EventStrength * EventInjection * GetEventFalloff(VoxelPos);
 }
 
-float3 GetEventVelocity(float3 VoxelPos)
-{
-    if(EventType == kEventWind)
-        return EventDirection * EventSpeed;
-
-    float3 Offset = VoxelPos - EventCenter;
-    float3 R = Offset - dot(Offset, EventDirection) * EventDirection;
-    float Distance = length(R);
-    if (Distance < 1e-3)
-        return 0.0;
-    float Core = EventRadius * kVortexCoreRatio;
-    float Tangential = EventSpeed * (Distance < Core ? Distance / Core : Core / Distance);
-    float3 RDir = R / Distance;
-    return Tangential * (cross(EventDirection, RDir) - kVortexInFlow * RDir);
-}
 
 bool IsOpenBottom()
 {
@@ -95,4 +85,36 @@ bool IsOpenBottom()
 float3 LoadWindowVelocity(Texture3D<float4> Velocity, int3 Cell)
 {
     return Velocity[clamp(Cell, 0, int(kSimulationWindowSize) - 1)].xyz;
+}
+
+float3 GetRankineVelocity(float3 Offset, float3 Axis, float Core, float InFlow)
+{
+    float3 R = Offset - dot(Offset, Axis) * Axis;
+    float Distance = length(R);
+    if (Distance < 1e-3)
+        return 0.0;
+    float Tangential = EventSpeed * (Distance < Core ? Distance / Core : Core / Distance);
+    float3 RDir = R / Distance;
+    return Tangential * (cross(Axis, RDir) - InFlow * RDir);
+}
+
+float3 GetWakeVelocity(float3 Offset)
+{
+    float3 Side = cross(EventDirection, float3(0.0, 0.0, 1.0));
+    Side = dot(Side, Side) > 1e-6 ? normalize(Side) : float3(1.0, 0.0, 0.0);
+    float HalfSpan = EventRadius * kWakeHalfSpanRatio;
+    float Core = EventRadius * kWakeCoreRatio;
+    return GetRankineVelocity(Offset + Side * HalfSpan, EventDirection, Core, 0.0)
+         - GetRankineVelocity(Offset - Side * HalfSpan, EventDirection, Core, 0.0);
+}
+
+float3 GetEventVelocity(float3 VoxelPos)
+{
+    if (EventType == kEventWind)
+        return EventDirection * EventSpeed;
+
+    float3 Offset = VoxelPos - EventCenter;
+    if (EventType == kEventWake)
+        return GetWakeVelocity(Offset);
+    return GetRankineVelocity(Offset, EventDirection, EventRadius * kVortexCoreRatio, kVortexInFlow);
 }
