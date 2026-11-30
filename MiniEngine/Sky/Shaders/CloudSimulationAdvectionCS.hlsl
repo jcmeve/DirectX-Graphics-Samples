@@ -8,20 +8,34 @@ RWTexture3D<float4> CommittedDisplacement : register(u2);
 
 static const float kOccupancyDisplacementThreshold = 0.5;
 
-float GetStretch(float3 GlobalBack, float3 DisplacementCount)
+static const float kDilutionDiffusion = 2.0;
+
+struct StretchSample
+{
+    float Stretch;
+    float NeighborDilution;
+};
+
+StretchSample GetStretch(float3 GlobalBack, float3 DisplacementCount)
 {
     float3x3 J;
+    float DilutionSum = 0.0;
     [unroll]
     for (uint Axis = 0; Axis < 3; ++Axis)
     {
         float3 Offset = 0.0;
         Offset[Axis] = 1.0;
-        float3 Plus = CloudDisplacement.SampleLevel(LinearClampSampler, (GlobalBack + Offset) / DisplacementCount, 0).xyz;
-        float3 Minus = CloudDisplacement.SampleLevel(LinearClampSampler, (GlobalBack - Offset) / DisplacementCount, 0).xyz;
-        J[Axis] = Offset - (Plus - Minus) / (2.0 * kSimulationCellVoxels);
+        float4 Plus = CloudDisplacement.SampleLevel(LinearClampSampler, (GlobalBack + Offset) / DisplacementCount, 0);
+        float4 Minus = CloudDisplacement.SampleLevel(LinearClampSampler, (GlobalBack - Offset) / DisplacementCount, 0);
+        J[Axis] = Offset - (Plus.xyz - Minus.xyz) / (2.0 * kSimulationCellVoxels);
+        DilutionSum += Plus.w + Minus.w;
     }
-    return (dot(J[0], J[0]) + dot(J[1], J[1]) + dot(J[2], J[2])) / 3.0 - 1.0;
+    StretchSample Ret;
+    Ret.Stretch = (dot(J[0], J[0]) + dot(J[1], J[1]) + dot(J[2], J[2])) / 3.0 - 1.0;
+    Ret.NeighborDilution = DilutionSum / 6.0;
+    return Ret;
 }
+
 
 [numthreads(4, 4, 4)]
 void main( uint3 DTid : SV_DispatchThreadID )
@@ -36,10 +50,16 @@ void main( uint3 DTid : SV_DispatchThreadID )
     float4 Prev = CloudDisplacement.SampleLevel(LinearClampSampler, GlobalBack / float3(DisplacementCount), 0);
     
     float3 D = Prev.xyz + (Pos - Back) * kSimulationCellVoxels;
-    float Evaporation = 0.0;
+
+    float Dilution = Prev.w;
     if (EvaporationRate > 0.0)
-        Evaporation = max(GetStretch(GlobalBack, float3(DisplacementCount)) - StretchThreshold, 0.0) * EvaporationRate;
-    float Dilution = Prev.w + (GetExpansionSource(CellToVoxel(Pos)) + Evaporation) * DeltaTime;
+    {
+        StretchSample Strain = GetStretch(GlobalBack, float3(DisplacementCount));
+        //증발 경계 스무딩
+        Dilution = lerp(Dilution, Strain.NeighborDilution, 1.0 - exp(-kDilutionDiffusion * DeltaTime));
+        Dilution += max(Strain.Stretch - StretchThreshold, 0.0) * EvaporationRate * DeltaTime;
+    }
+    Dilution += GetExpansionSource(CellToVoxel(Pos)) * DeltaTime;
     
     
     float4 New = float4(D, Dilution);
