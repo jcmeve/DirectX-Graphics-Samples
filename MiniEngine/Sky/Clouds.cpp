@@ -82,7 +82,7 @@ namespace
         uint32_t FrameIndex;
 
         float GlobalWindOffset[3];
-        float CloudPad;
+        float MultiScatterScale;
 
         float GlobalWindDeltaMeters[3];
         float CloudPad2;
@@ -122,6 +122,7 @@ namespace
     NumVar s_CloudStepScale("Graphics/Clouds/Step Scale", 0.12f, 0.01f, 1.0f, 0.01f);
     IntVar s_CloudMaxSteps("Graphics/Clouds/Max Steps", 256, 16, 1024, 16);
     NumVar s_CloudAmbientScale("Graphics/Clouds/Ambient Scale", 1.0f, 0.0f, 4.0f, 0.1f);
+    NumVar s_MultiScatterScale("Graphics/Clouds/Multi Scatter Scale", 6.0f, 0.0f, 20.0f, 0.25f);
     NumVar s_CloudMipDistanceScale("Graphics/Clouds/Noise Mip Distance Scale", 0.004f, 0.0f, 0.05f, 0.001f);
     BoolVar s_EnableCloudShadow("Graphics/Clouds/Shadow/Enable", true);
     NumVar s_CloudShaftDistanceKm("Graphics/Clouds/Shadow/Shaft Distance (km)", 16.0f, 0.0f, 64.0f, 1.0f);
@@ -363,6 +364,7 @@ namespace
         Constants.StepScale = s_CloudStepScale;
         Constants.WorldToMeters = kWorldUnitsToMeters;
         Constants.AmbientScale = s_CloudAmbientScale;
+        Constants.MultiScatterScale = s_MultiScatterScale;
         Constants.MipDistanceScale = s_CloudMipDistanceScale;
         Constants.MaxSteps = (uint32_t)(int)s_CloudMaxSteps;
         Constants.FrameIndex = (uint32_t)Graphics::GetFrameCount();

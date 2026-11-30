@@ -15,6 +15,8 @@ struct PS_OUT
 
 static const float kPhaseForwardG = 0.8;
 static const float kPhaseBackwardG = -0.2;
+static const float kSecondaryEccentricity = 0.5;
+
 static const float kLightStepStart = 16.0; //m
 static const int kLightStepCount = 6;
 static const int kLightErosionStepCount = 2;
@@ -131,7 +133,8 @@ PS_OUT main(float4 Position : SV_Position, float2 UV : TEXCOORD0)
     float3 SkyAmbient = SkyViewLut.SampleLevel(LinearClampSampler, SkyViewParamsToUv(false, 1.0, 1.0, ViewHeight), 0).rgb * AmbientScale;
 
     float CosTheta = dot(Dir, SunDirection);
-    float Phase = lerp(HenyeyGreenstein(CosTheta, kPhaseForwardG), HenyeyGreenstein(CosTheta, kPhaseBackwardG), 0.5);
+    float PrimaryPhase = GetDualLobePhase(CosTheta, 1.0);
+    float SecondaryPhase = GetDualLobePhase(CosTheta, kSecondaryEccentricity);
 
     float Transmittance = 1.0;
     float3 Luminance = 0.0;
@@ -169,21 +172,13 @@ PS_OUT main(float4 Position : SV_Position, float2 UV : TEXCOORD0)
             
             float3 InSun = SunIlluminance * GetSunTransmittance(RelPos);
             
-            float CloudPhase = saturate(HenyeyGreenstein(CosTheta, 0.75) * 3.0);
-            float SegmentScatter = 1.0 - exp(-Density * BaseStep);
-            float3 DirectScattering = InSun * exp(-LightDepth)* CloudPhase * SegmentScatter;
-            
-            
             float Profile = IsInsideBounds(Coord) ? CloudDensity.x : 0.0;
-            float MS_Volume = Profile;
-            MS_Volume *= exp(-LightDepth * ValueRemap(CosTheta, 0.0, 0.9, 0.25, kMultiScatterInnerAttenuation /*ValueRemap(CloudDistance, -128.0, 0.0, 0.05, 0.25))*/));
-            float3 MultipleScattering = InSun * MS_Volume*0.2;
             
             float3 AmbientScattering = SkyAmbient * pow(1.0 - Profile, 0.5);
             
-            
-            float3 StepLuminance = DirectScattering + MultipleScattering + AmbientScattering;
-           
+            float MS_Volume = Profile * exp(-LightDepth * ValueRemap(CosTheta, 0.0, 0.9, 0.25, kMultiScatterInnerAttenuation));
+            float3 DirectScattering = InSun * (exp(-LightDepth) * PrimaryPhase + MS_Volume * SecondaryPhase * MultiScatterScale);
+            float3 StepLuminance = DirectScattering + AmbientScattering;
             
             float Weight = Transmittance * (1.0 - StepTransmittance);
             Luminance += StepLuminance * Weight;

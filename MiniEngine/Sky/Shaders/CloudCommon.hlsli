@@ -18,7 +18,7 @@ cbuffer CloudConstants : register(b3)
     uint FrameIndex;
     
     float3 GlobalWindOffset;//m
-    float CloudPad;
+    float MultiScatterScale;
 
     float3 GlobalWindDeltaMeters;//m
     float CloudPad2;
