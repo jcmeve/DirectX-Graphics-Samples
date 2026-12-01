@@ -225,6 +225,9 @@ namespace
         float EventInjcetion;
         float StretchThreshold; 
         float EvaporationRate;
+
+        int32_t WindowShift[3];
+        float SimulationPad;
     };
 
     static const uint32_t kSimulationWindowSize = 64*2;
@@ -292,7 +295,11 @@ namespace
     float s_SimulationEventCenter[3];
     float s_SimulationTimeLeft = 0.0f;
 
-
+    uint32_t GetWindowOriginForCenter(int Axis)
+    {
+        const int Origin = ((int)s_SimulationEventCenter[Axis] - (int)kSimulationWindowVoxels / 2) & ~(int)(kSimulationCellVoxels - 1);
+        return (uint32_t)max(0, min(Origin, (int)(s_VoxelCount[Axis] - kSimulationWindowVoxels)));
+    }
 
 #pragma endregion
 
@@ -841,18 +848,10 @@ void Clouds::UpdateSimulation(ComputeContext& Context)
         EventNorm[0] -= floorf(EventNorm[0]);
         EventNorm[1] -= floorf(EventNorm[1]);
 
-        float Delta[3];
-        GetEventCenterDelta(DeltaTime, Delta);
-        const float DurationFrames = DeltaTime > 0.0f ? s_SimulationEventDuration / DeltaTime : 0.0f;
-        float PathSquared = 0.0f;
         for (int i = 0; i < 3; ++i)
         {
             s_SimulationEventCenter[i] = EventNorm[i] * s_VoxelCount[i];
-            const float Path = Delta[i] * DurationFrames;
-            PathSquared += Path * Path;
-            const int Mid = (int)(s_SimulationEventCenter[i] + 0.5f * Path);
-            const int Origin = (Mid - (int)kSimulationWindowVoxels / 2) & ~(int)(kSimulationCellVoxels - 1);
-            s_SimulationWindowOrigin[i] = (uint32_t)(max(0, min(Origin, (int)(s_VoxelCount[i] - kSimulationWindowVoxels))));
+            s_SimulationWindowOrigin[i] = GetWindowOriginForCenter(i);
         }
 
         s_SimulationTimeLeft = s_SimulationEventDuration;
@@ -897,10 +896,19 @@ void Clouds::UpdateSimulation(ComputeContext& Context)
     Constants.StretchThreshold = s_SimulationStretchThreshold;
     Constants.EvaporationRate = s_SimulationEvaporationRate;
 
+    for (int i = 0; i < 3; ++i)
+    {
+        s_SimulationEventCenter[i] += CenterDelta[i];
+        const uint32_t NewOrigin = GetWindowOriginForCenter(i);
+        Constants.WindowShift[i] = ((int)NewOrigin - (int)s_SimulationWindowOrigin[i]) / (int)kSimulationCellVoxels;
+        s_SimulationWindowOrigin[i] = NewOrigin;
+    }
+
     for (int i = 0; i < 3; ++i) {
         Constants.WindowOrigin[i] = s_SimulationWindowOrigin[i];
         Constants.EventCenter[i] = s_SimulationEventCenter[i];
     }
+
 
     VolumeBuffer& PrevVelocity = s_SimulationVelocity[(uint32_t)Graphics::GetFrameCount() % 2];
     VolumeBuffer& Velocity = s_SimulationVelocity[((uint32_t)Graphics::GetFrameCount()+1) % 2];

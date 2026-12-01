@@ -23,6 +23,9 @@
     float EventInjection;
     float StretchThreshold;//늘어짐 임계값
     float EvaporationRate;
+    
+    int3 WindowShift;
+    float SimulationPad;
 }
 
 static const uint kEventExplosion = 0;

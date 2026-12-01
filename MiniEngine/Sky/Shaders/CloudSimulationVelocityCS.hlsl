@@ -12,13 +12,17 @@ void main( uint3 DTid : SV_DispatchThreadID )
     
     if (!bResetVelocity)
     {
-        
-        float3 Back = TraceBack(PrevVelocity, Pos, PrevVelocity[DTid].xyz);
-        float4 Prev = PrevVelocity.SampleLevel(LinearClampSampler, Back / kSimulationWindowSize, 0);
-        
-        //이전 지점에서 샘플링
-        V = Prev.xyz * exp(-Drag * DeltaTime);
-        Temperature = Prev.w * exp(-Cooling * DeltaTime);
+        int3 PrevCell = int3(DTid) + WindowShift;
+        if (IsInsideWindow(PrevCell))
+        {
+            float3 PrevPos = float3(PrevCell) + 0.5;
+            float3 Back = TraceBack(PrevVelocity, PrevPos, PrevVelocity[PrevCell].xyz);
+            float4 Prev = PrevVelocity.SampleLevel(LinearClampSampler, Back / kSimulationWindowSize, 0);
+
+            //이전 지점에서 샘플링
+            V = Prev.xyz * exp(-Drag * DeltaTime);
+            Temperature = Prev.w * exp(-Cooling * DeltaTime);
+        }
     }
     
     float3 VoxelPos = CellToVoxel(Pos);
