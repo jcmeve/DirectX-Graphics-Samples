@@ -774,6 +774,7 @@ void Clouds::UpdateOccupancy(ComputeContext& Context)
         for (int i = 0; i < 3; ++i)
             TexelCount[i] = s_VoxelCount[i] / kOccupancyBitBlock[i];
         Context.CopyBuffer(s_CommitedDisplacement, s_CloudDisplacement);
+        Context.TransitionResource(s_CloudDisplacement, kShaderResourceState, true);
     }
     else
     {
@@ -827,7 +828,7 @@ void Clouds::UpdateSimulation(ComputeContext& Context)
 
         const uint32_t VoxelMin[3] = { 0,0,0 };
         s_bOccupancyRebuild = true;
-        s_bLightCacheDirty = true;
+        s_bLightCacheFull = true;
     }
 
     const bool bEventActive = s_SimulationTrigger;
