@@ -123,7 +123,7 @@ namespace
     IntVar s_CloudMaxSteps("Graphics/Clouds/Max Steps", 256, 16, 1024, 16);
     NumVar s_CloudAmbientScale("Graphics/Clouds/Ambient Scale", 1.0f, 0.0f, 4.0f, 0.1f);
     NumVar s_MultiScatterScale("Graphics/Clouds/Multi Scatter Scale", 4.0f, 0.0f, 20.0f, 0.25f);
-    NumVar s_LightDetailDistance("Graphics/Clouds/Light Detail Distance (m)", 2000.0f, 0.0f, 20000.0f, 250.0f);
+    NumVar s_LightDetailDistance("Graphics/Clouds/Light Detail Distance (m)", 0.0f, 0.0f, 20000.0f, 250.0f);
     NumVar s_CloudMipDistanceScale("Graphics/Clouds/Noise Mip Distance Scale", 0.004f, 0.0f, 0.05f, 0.001f);
     BoolVar s_EnableCloudShadow("Graphics/Clouds/Shadow/Enable", true);
     NumVar s_CloudShaftDistanceKm("Graphics/Clouds/Shadow/Shaft Distance (km)", 16.0f, 0.0f, 64.0f, 1.0f);
@@ -528,10 +528,10 @@ void Clouds::Initialize(void)
     Source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
     Source.SubresourceIndex = 0;
 
-    const D3D12_BOX SourceBox = { ModelingDesc.Width / 2 - 32 , ModelingDesc.Height / 2 - 32,0,ModelingDesc.Width / 2 + 32 , ModelingDesc.Height / 2 + 32, (UINT)ModelingDesc.DepthOrArraySize };
-    for (int i = 0; i < ModelingDesc.Width / 64; ++i) {
-        for (int j = 0; j < ModelingDesc.Height / 64; ++j) {
-            InitContext.GetCommandList()->CopyTextureRegion(&Dest, i*64, j*64, 16, &Source, &SourceBox);
+    const D3D12_BOX SourceBox = { ModelingDesc.Width / 2 - 40 , ModelingDesc.Height / 2 - 40,0,ModelingDesc.Width / 2 + 40 , ModelingDesc.Height / 2 + 40, (UINT)ModelingDesc.DepthOrArraySize };
+    for (int i = 0; i < ModelingDesc.Width / 80; ++i) {
+        for (int j = 0; j < ModelingDesc.Height / 80; ++j) {
+            InitContext.GetCommandList()->CopyTextureRegion(&Dest, i*80, j*80, 16, &Source, &SourceBox);
         }
     }
 

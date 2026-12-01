@@ -94,7 +94,7 @@ float GetLightOpticalDepth(float3 RelPos, float ViewDistance, float Jitter)
         Distance += StepLength;
         StepLength *= 2.0;
     }
-    return OpticalDepth * Extinction + Extinction*SampleLightCacheVolume(CloudLightCache, (RelPos + SunDirection * Distance - BoundsMin) / BoundsSize);
+    return OpticalDepth * Extinction + SampleLightCacheVolume(CloudLightCache, (RelPos + SunDirection * Distance - BoundsMin) / BoundsSize);
 }
 
 float3 GetSunTransmittance(float3 RelPos)
