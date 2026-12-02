@@ -56,7 +56,7 @@ namespace
     const uint32_t kDebugViewMargin = 16;
 
     const wchar_t* kNoisePath = L"NubisVoxelCloudsPack/DDS/NubisNoise.dds";
-    const wchar_t* kModelingPath = L"NubisVoxelCloudsPack/DDS/StormbirdCloud_Modeling.dds";
+    const wchar_t* kModelingPath = L"NubisVoxelCloudsPack/DDS/ParkouringCloud_Modeling.dds";
 
 
     RootSignature s_RootSig;
@@ -535,12 +535,13 @@ void Clouds::Initialize(void)
     Source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
     Source.SubresourceIndex = 0;
 
-    const D3D12_BOX SourceBox = { ModelingDesc.Width / 2 - 40 , ModelingDesc.Height / 2 - 40,0,ModelingDesc.Width / 2 + 40 , ModelingDesc.Height / 2 + 40, (UINT)ModelingDesc.DepthOrArraySize };
-    for (int i = 0; i < ModelingDesc.Width / 80; ++i) {
-        for (int j = 0; j < ModelingDesc.Height / 80; ++j) {
-            InitContext.GetCommandList()->CopyTextureRegion(&Dest, i*80, j*80, 16, &Source, &SourceBox);
+    const D3D12_BOX SourceBox = { 128+32 ,256+64,0,256 ,512-128, (UINT)ModelingDesc.DepthOrArraySize };
+    for (int i = 0; i < ModelingDesc.Width / (128-32); ++i) {
+        for (int j = 0; j < ModelingDesc.Height / 64; ++j) {
+            InitContext.GetCommandList()->CopyTextureRegion(&Dest, i*(128-32), j*64, 16, &Source, &SourceBox);
         }
     }
+
 
     InitContext.TransitionResource(s_CloudVolume, kShaderResourceState);
     InitContext.Finish(true);
