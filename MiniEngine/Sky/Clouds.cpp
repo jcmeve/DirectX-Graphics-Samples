@@ -115,7 +115,7 @@ namespace
     ComputePSO s_CloudDisplacementClearPSO(L"Clouds: Displacement Clear CS");
 
     BoolVar s_EnableClouds("Graphics/Clouds/Enable", true);
-    NumVar s_CloudBaseAltitude("Graphics/Clouds/Base Altitude (m)", 2000.0f, 0.0f, 8000.0f, 100.0f);
+    NumVar s_CloudBaseAltitude("Graphics/Clouds/Base Altitude (m)", 500.0f, 0.0f, 8000.0f, 100.0f);
     NumVar s_CloudOffsetX("Graphics/Clouds/Offset X (m)", 0.0f, -20000.0f, 20000.0f, 100.0f);
     NumVar s_CloudOffsetZ("Graphics/Clouds/Offset Z (m)", 0.0f, -20000.0f, 20000.0f, 100.0f);
     NumVar s_CloudExtinction("Graphics/Clouds/Extinction (1 per m)", 0.05f, 0.001f, 0.5f, 0.005f);
@@ -280,7 +280,7 @@ namespace
     NumVar s_SimulationEventCooling("Graphics/Clouds/Simulation/Cooling ", 0.7f, 0.0f, 5.0f, 0.05f);
 
     NumVar s_SimulationStretchThreshold("Graphics/Clouds/Simulation/Stretch Threshold", 4.0f, 0.0f, 10.0f, 0.1f);
-    NumVar s_SimulationEvaporationRate("Graphics/Clouds/Simulation/Evaporation Rate (1 per s)", 0.5f, 0.0f, 20.0f, 0.5f);
+    NumVar s_SimulationEvaporationRate("Graphics/Clouds/Simulation/Evaporation Rate (1 per s)", 0.5f, 0.0f, 20.0f, 0.05f);
 
     VolumeBuffer s_SimulationDivergence;
     VolumeBuffer s_SimulationVelocity[2];
@@ -872,8 +872,6 @@ void Clouds::UpdateSimulation(ComputeContext& Context)
     s_SimulationTimeLeft -= DeltaTime;
     float CenterDelta[3];
     GetEventCenterDelta(DeltaTime, CenterDelta);
-    for (int i = 0; i < 3; ++i)
-        s_SimulationEventCenter[i] += CenterDelta[i];
 
     const bool bExplosion = s_SimulationEventType == kEventExplosion;
     const float CellMeters = s_VoxelMeters * kSimulationCellVoxels;
