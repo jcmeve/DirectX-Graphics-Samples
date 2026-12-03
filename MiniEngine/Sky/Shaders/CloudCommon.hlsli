@@ -33,6 +33,8 @@ Texture3D<uint> CloudSectorOccupancy : register(t13);
 
 Texture3D<float4> CloudDisplacement : register(t15); //변위
 
+static const uint kDisplacementCellVoxels = 2;
+static const float kModelingZOffset = 16.0;
 
 static const uint kBrickVoxels = 8;
 static const uint kSectorBricks = 4;
@@ -51,10 +53,16 @@ struct CloudModelingSample
     float3 OffsetMeters;
 };
 
+uint3 GetVoxelCount()
+{
+    uint3 Count;
+    CloudDisplacement.GetDimensions(Count.x, Count.y, Count.z);
+    return Count * kDisplacementCellVoxels;
+}
+
 OccupancyGrid GetOccupancyGrid()
 {
-    uint3 VoxelCount;
-    CloudModeling.GetDimensions(VoxelCount.x, VoxelCount.y, VoxelCount.z);
+    uint3 VoxelCount = GetVoxelCount();
     
     uint3 BrickCount;
     CloudBrickOccupancy.GetDimensions(BrickCount.x, BrickCount.y, BrickCount.z);
@@ -148,26 +156,31 @@ float3 ToVolumeUVW(float3 Coord)
 
 CloudModelingSample SampleDisplacedModeling(float3 UVW)
 {
-    uint3 VoxelCount;
-    CloudModeling.GetDimensions(VoxelCount.x, VoxelCount.y, VoxelCount.z);
-    
+    uint3 VoxelCount = GetVoxelCount();
+    uint3 ModelingCount;
+    CloudModeling.GetDimensions(ModelingCount.x, ModelingCount.y, ModelingCount.z);
+
     float3 DisplacementUVW = float3(UVW.xy, clamp(UVW.z, 1.0 / VoxelCount.z, 1.0 - 1.0 / VoxelCount.z));
     float4 Displacement = CloudDisplacement.SampleLevel(LinearWrapSampler, DisplacementUVW, 0);
-    
+
     float3 SourceUVW = UVW - Displacement.xyz / VoxelCount; //샘플링 지점 = 현 위치 - 변위
-    
+
     CloudModelingSample Ret;
     Ret.OffsetMeters = (Displacement.xyz / VoxelCount).xzy * BoundsSize;
-    if (SourceUVW.z < 0.0 || SourceUVW.z > 1.0)
+    
+    float ModelingZ = SourceUVW.z * VoxelCount.z - kModelingZOffset;
+    float EdgeWeight = saturate(ModelingZ + 0.5) * saturate(float(ModelingCount.z) + 0.5 - ModelingZ);
+    if (EdgeWeight <= 0.0)
     {
         Ret.Modeling = 0.0;
         return Ret;
     }
-    SourceUVW.z = clamp(SourceUVW.z, 0.5 / VoxelCount.z, 1.0 - 0.5 / VoxelCount.z);
-    Ret.Modeling = CloudModeling.SampleLevel(LinearWrapSampler, SourceUVW, 0).rgb;
+    SourceUVW.z = clamp(ModelingZ / ModelingCount.z, 0.5 / ModelingCount.z, 1.0 - 0.5 / ModelingCount.z);
+    Ret.Modeling = CloudModeling.SampleLevel(LinearWrapSampler, SourceUVW, 0).rgb * EdgeWeight;
     Ret.Modeling.r *= exp(-Displacement.w);
     return Ret;
 }
+
 
 float3 SampleCloudModeling(float3 Coord)
 {

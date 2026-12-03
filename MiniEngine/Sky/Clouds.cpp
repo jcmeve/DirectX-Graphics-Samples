@@ -91,6 +91,7 @@ namespace
     const float kWorldUnitsToMeters = 0.01f; //cm to m
     const float kCloudScale = 1.0f;
     const uint32_t kVolumeHeightScale = 4;
+    const uint32_t kModelingZOffset = 16;
     const float kCloudBoundsSize[3] = { 4096.0f * kCloudScale, 512.0f * kVolumeHeightScale * kCloudScale, 4096.0f * kCloudScale };
 
     const uint32_t kShadowMapSize = 1024;
@@ -517,7 +518,7 @@ void Clouds::Initialize(void)
     Texture& ModelingSource = const_cast<Texture&> (*ModelingTexture.Get());
     const D3D12_RESOURCE_DESC ModelingDesc = ModelingSource.GetResource()->GetDesc();
     const uint32_t VoxelCount[3] = { (uint32_t)ModelingDesc.Width, (uint32_t)ModelingDesc.Height, (uint32_t)ModelingDesc.DepthOrArraySize * kVolumeHeightScale };
-    s_CloudVolume.Create(L"Cloud Volume", VoxelCount[0], VoxelCount[1], VoxelCount[2], 1, ModelingDesc.Format);
+    s_CloudVolume.Create(L"Cloud Volume", VoxelCount[0], VoxelCount[1], (uint32_t)ModelingDesc.DepthOrArraySize, 1, ModelingDesc.Format);
     s_CloudDisplacement.Create(L"Cloud Displacement", VoxelCount[0]/kSimulationCellVoxels, VoxelCount[1] / kSimulationCellVoxels, VoxelCount[2] / kSimulationCellVoxels, 1, DXGI_FORMAT_R16G16B16A16_FLOAT);
 
     GraphicsContext& InitContext = GraphicsContext::Begin(L"Cloud Volume Init");
@@ -538,7 +539,7 @@ void Clouds::Initialize(void)
     const D3D12_BOX SourceBox = { 128+32 ,256+64,0,256 ,512-128, (UINT)ModelingDesc.DepthOrArraySize };
     for (int i = 0; i < ModelingDesc.Width / (128-32); ++i) {
         for (int j = 0; j < ModelingDesc.Height / 64; ++j) {
-            InitContext.GetCommandList()->CopyTextureRegion(&Dest, i*(128-32), j*64, 16, &Source, &SourceBox);
+            InitContext.GetCommandList()->CopyTextureRegion(&Dest, i * (128 - 32), j * 64, 0, &Source, &SourceBox); // 높이는 잘라서 0부터
         }
     }
 

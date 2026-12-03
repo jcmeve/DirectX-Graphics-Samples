@@ -17,7 +17,6 @@ RWTexture3D<uint> SectorCount : register(u2);
 // 32바이트 비트마스크 범위 x + 4y + 16z
 static const int3 kTexelVoxels = int3(4, 4, 2);
 static const uint kTexelBits = 32;
-static const int kDisplacementCellVoxels = 2;
 
 int3 GetBitVoxel(uint Bit)
 {
@@ -53,9 +52,8 @@ bool IsDisplacementChanged(int3 Texel)
 
 uint ComputeVoxelBits(int3 Texel)
 {
-    uint3 VoxelCount;
-    CloudModeling.GetDimensions(VoxelCount.x, VoxelCount.y, VoxelCount.z);
-
+    uint3 VoxelCount = GetVoxelCount();
+    
     int3 TexelVoxel = Texel * kTexelVoxels;
     uint Bits = 0;
     [unroll]
