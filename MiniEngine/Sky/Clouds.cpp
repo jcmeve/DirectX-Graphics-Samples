@@ -1084,6 +1084,7 @@ void Clouds::RenderShadowMapAndLightCache(ComputeContext& Context, const Math::C
             Context.SetDynamicConstantBufferView(kCloudShadowCBV, sizeof(s_ShadowConstants), &s_ShadowConstants);
             Context.SetConstants(kOccupancyConstants, Stride, Phase);
 
+            Context.SetDynamicDescriptor(kSRVs, 4, s_NoiseTexture.GetSRV());
             Context.SetDynamicDescriptor(kSRVs, 5, s_CloudVolume.GetSRV());
             Context.SetDynamicDescriptor(kSRVs, 15, s_CloudDisplacement.GetSRV());
             Context.SetDynamicDescriptor(kSRVs, 12, s_BrickOccupancy.GetSRV());
