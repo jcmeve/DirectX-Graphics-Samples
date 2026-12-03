@@ -14,8 +14,7 @@ public:
 		}
 	}
 
-	void Create(const std::wstring& Name, uint32_t Width, uint32_t Height, uint32_t Depth, uint32_t NumMips, DXGI_FORMAT Format);
-
+	void Create(const std::wstring& Name, uint32_t Width, uint32_t Height, uint32_t Depth, uint32_t NumMips, DXGI_FORMAT Format, bool bAllowUAV = true);
 	const D3D12_CPU_DESCRIPTOR_HANDLE GetSRV(void) const { return m_SRVHandle; }
 	const D3D12_CPU_DESCRIPTOR_HANDLE GetUAV(uint32_t MipLevel = 0) const { ASSERT(MipLevel >= 0 && MipLevel < m_NumMips); return m_UAVHandle[MipLevel]; }
 

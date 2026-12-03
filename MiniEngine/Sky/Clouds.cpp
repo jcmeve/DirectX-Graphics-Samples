@@ -56,8 +56,7 @@ namespace
     const uint32_t kDebugViewMargin = 16;
 
     const wchar_t* kNoisePath = L"NubisVoxelCloudsPack/DDS/NubisNoise.dds";
-    const wchar_t* kModelingPath = L"NubisVoxelCloudsPack/DDS/ParkouringCloud_Modeling.dds";
-
+    const wchar_t* kModelingPath = L"NubisVoxelCloudsPack/DDS/BC6H/ParkouringCloud_Modeling.dds";
 
     RootSignature s_RootSig;
     GraphicsPSO s_DebugViewVolumePSO(L"Clouds: Debug View Volume PSO");
@@ -518,7 +517,7 @@ void Clouds::Initialize(void)
     Texture& ModelingSource = const_cast<Texture&> (*ModelingTexture.Get());
     const D3D12_RESOURCE_DESC ModelingDesc = ModelingSource.GetResource()->GetDesc();
     const uint32_t VoxelCount[3] = { (uint32_t)ModelingDesc.Width, (uint32_t)ModelingDesc.Height, (uint32_t)ModelingDesc.DepthOrArraySize * kVolumeHeightScale };
-    s_CloudVolume.Create(L"Cloud Volume", VoxelCount[0], VoxelCount[1], (uint32_t)ModelingDesc.DepthOrArraySize, 1, ModelingDesc.Format);
+    s_CloudVolume.Create(L"Cloud Volume", VoxelCount[0], VoxelCount[1], (uint32_t)ModelingDesc.DepthOrArraySize, 1, ModelingDesc.Format, false);
     s_CloudDisplacement.Create(L"Cloud Displacement", VoxelCount[0]/kSimulationCellVoxels, VoxelCount[1] / kSimulationCellVoxels, VoxelCount[2] / kSimulationCellVoxels, 1, DXGI_FORMAT_R16G16B16A16_FLOAT);
 
     GraphicsContext& InitContext = GraphicsContext::Begin(L"Cloud Volume Init");
