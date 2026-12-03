@@ -56,7 +56,13 @@ namespace
     const uint32_t kDebugViewMargin = 16;
 
     const wchar_t* kNoisePath = L"NubisVoxelCloudsPack/DDS/NubisNoise.dds";
-    const wchar_t* kModelingPath = L"NubisVoxelCloudsPack/DDS/BC6H/ParkouringCloud_Modeling.dds";
+//#define PARKOURINGCLOUD
+
+#ifdef PARKOURINGCLOUD
+    const wchar_t* kModelingPath = L"NubisVoxelCloudsPack/DDS/BC7/ParkouringCloud_Modeling.dds";
+#else
+    const wchar_t* kModelingPath = L"NubisVoxelCloudsPack/DDS/BC7/StormbirdCloud_Modeling.dds";
+#endif
 
     RootSignature s_RootSig;
     GraphicsPSO s_DebugViewVolumePSO(L"Clouds: Debug View Volume PSO");
@@ -534,6 +540,7 @@ void Clouds::Initialize(void)
     Source.pResource = ModelingSource.GetResource();
     Source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
     Source.SubresourceIndex = 0;
+#ifdef PARKOURINGCLOUD
 
     const D3D12_BOX SourceBox = { 128+32 ,256+64,0,256 ,512-128, (UINT)ModelingDesc.DepthOrArraySize };
     for (int i = 0; i < ModelingDesc.Width / (128-32); ++i) {
@@ -541,6 +548,16 @@ void Clouds::Initialize(void)
             InitContext.GetCommandList()->CopyTextureRegion(&Dest, i * (128 - 32), j * 64, 0, &Source, &SourceBox); // 높이는 잘라서 0부터
         }
     }
+#else
+    const D3D12_BOX SourceBox = { ModelingDesc.Width / 2 - 40 , ModelingDesc.Height / 2 - 40,0,ModelingDesc.Width / 2 + 40 , ModelingDesc.Height / 2 + 40, (UINT)ModelingDesc.DepthOrArraySize };
+    for (int i = 0; i < ModelingDesc.Width / 80; ++i) {
+        for (int j = 0; j < ModelingDesc.Height / 80; ++j) {
+            InitContext.GetCommandList()->CopyTextureRegion(&Dest, i * 80, j * 80, 0, &Source, &SourceBox);
+        }
+    }
+
+#endif
+
 
 
     InitContext.TransitionResource(s_CloudVolume, kShaderResourceState);
