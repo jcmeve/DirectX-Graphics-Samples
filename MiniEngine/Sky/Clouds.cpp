@@ -139,7 +139,8 @@ namespace
     float s_GlobalWindOffset[3] = {};
     float s_GlobalWindDeltaMeters[3] = {};
 
-    IntVar s_LightCacheFrames("Graphics/Clouds/Light Cache Frames", 8, 1, 32, 1);
+    BoolVar s_LightCacheSplit("Graphics/Clouds/Light Cache Split", true);
+    const uint32_t kLightCacheSplitFrames = 8;
     const float kLightCacheSunEpsilon = 1e-5;
 
     bool s_bLightCacheFull = true;
@@ -1064,14 +1065,15 @@ void Clouds::RenderShadowMapAndLightCache(ComputeContext& Context, const Math::C
             for (int i = 0; i < 3; ++i) {
                 s_LightCacheSunDirection[i] = s_ShadowConstants.SunDirection[i];
             }
-            s_LightCacheFramesLeft = s_LightCacheFrames;
+            s_LightCacheFramesLeft = s_LightCacheSplit ? kLightCacheSplitFrames : 1;
             s_bLightCacheDirty = false;
         }
 
         if (s_bLightCacheFull || s_LightCacheFramesLeft > 0) {
-
-            const uint32_t Stride = s_bLightCacheFull ? 1 : s_LightCacheFrames;
-            const uint32_t Phase = s_bLightCacheFull ? 0 : s_LightCachePhase % s_LightCacheFrames;
+            const bool bWholeUpdate = s_bLightCacheFull || !s_LightCacheSplit;
+            const uint32_t Stride = bWholeUpdate ? 1 : kLightCacheSplitFrames;
+            const uint32_t Phase = bWholeUpdate ? 0 : s_LightCachePhase % kLightCacheSplitFrames;
+            const uint32_t Divide = bWholeUpdate ? 1 : 2;
 
             Context.TransitionResource(s_LightCacheVolume, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, true);
 
@@ -1087,8 +1089,7 @@ void Clouds::RenderShadowMapAndLightCache(ComputeContext& Context, const Math::C
             Context.SetDynamicDescriptor(kSRVs, 12, s_BrickOccupancy.GetSRV());
             Context.SetDynamicDescriptor(kSRVs, 13, s_SectorOccupancy.GetSRV());
             Context.SetDynamicDescriptor(kUAVs, 0, s_LightCacheVolume.GetUAV());
-            Context.Dispatch3D(s_VoxelCount[0] / kLightCacheRatio, s_VoxelCount[1] / kLightCacheRatio, (s_VoxelCount[2] / kLightCacheRatio + Stride - 1) / Stride, 4, 4, 4);
-
+            Context.Dispatch3D(s_VoxelCount[0] / kLightCacheRatio / Divide, s_VoxelCount[1] / kLightCacheRatio / Divide, s_VoxelCount[2] / kLightCacheRatio / Divide, 4, 4, 4);
             Context.TransitionResource(s_LightCacheVolume, kShaderResourceState);
 
             if (s_bLightCacheFull) 

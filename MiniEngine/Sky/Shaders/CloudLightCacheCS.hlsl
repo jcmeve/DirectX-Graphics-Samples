@@ -49,7 +49,12 @@ void main( uint3 DTid : SV_DispatchThreadID )
     uint3 CacheSize;
     CloudLightCache.GetDimensions(CacheSize.x, CacheSize.y, CacheSize.z);
 
-    uint3 Cell = uint3(DTid.xy, DTid.z * SliceStride + SlicePhase);
+    uint3 Cell = DTid;
+    if (SliceStride > 1)
+    {
+        uint3 Offset = uint3((SlicePhase >> 1) & 1, (SlicePhase >> 2) & 1, SlicePhase & 1);
+        Cell = DTid * 2 + Offset;
+    }
     if (any(Cell >= CacheSize))
         return;
     
