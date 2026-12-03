@@ -572,16 +572,12 @@ void Clouds::Initialize(void)
     for (int i = 0; i < 3; ++i)
         s_BrickCount[i] = (VoxelCount[i] + kBrickVoxels - 1) / kBrickVoxels;
 
-
-    s_BrickOccupancy.Create(L"Cloud Brick Occupancy", s_BrickCount[0], s_BrickCount[1], s_BrickCount[2], 1, DXGI_FORMAT_R32_FLOAT);
-
     uint32_t SectorCount[3];
 
     for (int i = 0; i < 3; ++i)
     {
         SectorCount[i] = (s_BrickCount[i] + kSectorBricks - 1) / kSectorBricks;
     }
-    s_SectorOccupancy.Create(L"Cloud Sector Occupancy", SectorCount[0], SectorCount[1], SectorCount[2], 1, DXGI_FORMAT_R32_FLOAT);
 
     s_BrickOccupancy.Create(L"Cloud Brick Occupancy", s_BrickCount[0], s_BrickCount[1], s_BrickCount[2], 1, DXGI_FORMAT_R32_UINT);
     s_SectorOccupancy.Create(L"Cloud Sector Occupancy", SectorCount[0], SectorCount[1], SectorCount[2], 1, DXGI_FORMAT_R32_UINT);

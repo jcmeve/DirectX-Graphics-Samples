@@ -33,7 +33,7 @@ Texture3D<uint> CloudSectorOccupancy : register(t13);
 
 Texture3D<float4> CloudDisplacement : register(t15); //변위
 
-static const uint kDisplacementCellVoxels = 2;
+static const int kDisplacementCellVoxels = 2;
 static const float kModelingZOffset = 16.0;
 
 static const uint kBrickVoxels = 8;
