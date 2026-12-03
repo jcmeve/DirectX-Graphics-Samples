@@ -4,7 +4,7 @@ Texture3D<float4> CloudDisplacement : register(t15);
 Texture3D<float4> Velocity : register(t6);
 RWTexture3D<float4> WindowDisplacement : register(u0);
 RWTexture3D<uint> ChangeMask : register(u1);
-RWTexture3D<float4> CommittedDisplacement : register(u2);
+RWTexture3D<uint> OccupancyMovement : register(u2);
 
 static const float kOccupancyDisplacementThreshold = 0.5;
 
@@ -66,10 +66,10 @@ void main( uint3 DTid : SV_DispatchThreadID )
     WindowDisplacement[DTid] = New;
     
     uint3 GlobalCell = WindowOrigin / kSimulationCellVoxels + DTid;
-    float3 Committed = CommittedDisplacement[GlobalCell].xyz;
-    bool bChanged = any(abs(New.xyz - Committed) > kOccupancyDisplacementThreshold);
+    float3 Delta = abs(New.xyz - CloudDisplacement[GlobalCell].xyz);
+    float Moved = asfloat(OccupancyMovement[GlobalCell]) + max(max(Delta.x, Delta.y), Delta.z);
+    bool bChanged = Moved > kOccupancyDisplacementThreshold;
     ChangeMask[DTid] = bChanged ? 1 : 0;
-    if (bChanged)
-        CommittedDisplacement[GlobalCell] = New;
+    OccupancyMovement[GlobalCell] = asuint(bChanged ? 0.0 : Moved);
 
 }

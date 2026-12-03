@@ -572,8 +572,7 @@ void Clouds::Initialize(void)
 
     s_VoxelOccupancyBits.Create(L"Cloud Voxel Occupancy Bits", VoxelCount[0] / kOccupancyBitBlock[0], VoxelCount[1] / kOccupancyBitBlock[1], VoxelCount[2] / kOccupancyBitBlock[2], 1, DXGI_FORMAT_R32_UINT);
     s_SimulationChangeMask.Create(L"Cloud Simulation Change Mask", kSimulationWindowSize, kSimulationWindowSize, kSimulationWindowSize, 1, DXGI_FORMAT_R8_UINT);
-    s_CommitedDisplacement.Create(L"Cloud Commited Displacement", VoxelCount[0] / kSimulationCellVoxels, VoxelCount[1] / kSimulationCellVoxels, VoxelCount[2] / kSimulationCellVoxels, 1, DXGI_FORMAT_R16G16B16A16_FLOAT);
-
+    s_CommitedDisplacement.Create(L"Cloud Occupancy Movement", VoxelCount[0] / kSimulationCellVoxels, VoxelCount[1] / kSimulationCellVoxels, VoxelCount[2] / kSimulationCellVoxels, 1, DXGI_FORMAT_R32_UINT);
 
     s_bOccupancyRebuild = true;
     s_bLightCacheDirty = true;
@@ -782,8 +781,8 @@ void Clouds::UpdateOccupancy(ComputeContext& Context)
         Constants.bFullRebuild = 1;
         for (int i = 0; i < 3; ++i)
             TexelCount[i] = s_VoxelCount[i] / kOccupancyBitBlock[i];
-        Context.CopyBuffer(s_CommitedDisplacement, s_CloudDisplacement);
-        Context.TransitionResource(s_CloudDisplacement, kShaderResourceState, true);
+        Context.TransitionResource(s_CommitedDisplacement, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, true);
+        ClearOccupancyVolume(Context, s_CommitedDisplacement);
     }
     else
     {
