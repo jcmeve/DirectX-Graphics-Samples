@@ -621,7 +621,7 @@ void Clouds::Initialize(void)
     s_LightCacheVolumePSO.SetComputeShader(g_pCloudLightCacheCS, sizeof(g_pCloudLightCacheCS));
     s_LightCacheVolumePSO.Finalize();
 
-    s_LightCacheVolume.Create(L"Cloud Light Cache Volume", VoxelCount[0] / kLightCacheRatio, VoxelCount[1] / kLightCacheRatio, VoxelCount[2] / kLightCacheRatio, 1, DXGI_FORMAT_R32_FLOAT);
+    s_LightCacheVolume.Create(L"Cloud Light Cache Volume", VoxelCount[0] / kLightCacheRatio, VoxelCount[1] / kLightCacheRatio, VoxelCount[2] / kLightCacheRatio, 1, DXGI_FORMAT_R16_FLOAT);
 
     s_CloudDisplacementClearPSO.SetRootSignature(s_RootSig);
     s_CloudDisplacementClearPSO.SetComputeShader(g_pCloudDisplacementClearCS, sizeof(g_pCloudDisplacementClearCS));
